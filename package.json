@@ -9,5 +9,8 @@
     "gray-matter": "^4.0.3",
     "marked": "^14.1.4",
     "sharp": "^0.35.3"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
   }
 }
