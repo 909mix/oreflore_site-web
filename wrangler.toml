@@ -4,3 +4,6 @@ compatibility_date = "2025-01-01"
 [assets]
 
 directory = "public"
+# Any path that matches no file gets public/404.html (built by
+# `npm run build:blog`) with a 404 status, instead of an empty body.
+not_found_handling = "404-page"

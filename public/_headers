@@ -1,3 +1,12 @@
+# Security headers for every response. No Content-Security-Policy: the pages
+# rely on inline scripts and styles, Turnstile and the Apps Script endpoint,
+# and a strict policy would need its script hashes redone after every edit.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
 /assets/*
   Cache-Control: public, max-age=604800
 

@@ -1,6 +1,6 @@
 // Builds the /journal blog from Markdown files in posts/ into static HTML
 // pages under public/journal/, and the crêperie menu from menu.md into
-// public/creperie-menu/. Run with `npm run build:blog`.
+// public/creperie-menu/, plus public/404.html. Run with `npm run build:blog`.
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -554,6 +554,67 @@ ${menu.notesHtml ? `            <div class="menu-notes">
   return renderPage({ head, header: renderHeader(headerRaw), main, footer, css: MENU_CSS });
 }
 
+// ---------- 404 page ----------
+// wrangler.toml sets not_found_handling = "404-page", so this file is served,
+// with a 404 status, for any path that matches no asset. It can be served at
+// any depth, so every link and asset in it must be root-absolute.
+
+const NOT_FOUND_PATH = path.join(PUBLIC_DIR, '404.html');
+
+const NOT_FOUND_CSS = `
+      /* === PAGE INTROUVABLE (404) === */
+      /* The page is short: let the section fill the screen so the footer
+         sits at the bottom instead of leaving a bare strip below it. These
+         body and main rules exist only in this page's stylesheet. */
+      body { display: flex; flex-direction: column; }
+      main { flex: 1; display: flex; flex-direction: column; }
+      .notfound { flex: 1; }
+      .notfound .container { text-align: center; }
+      .notfound .section-heading { margin-bottom: 2.5rem; }
+      .notfound .section-heading h1 { margin-bottom: 1rem; }
+      .notfound-links {
+        margin-top: 2rem;
+        color: var(--text-mid);
+        line-height: 1.6;
+      }
+      /* --green-text on --cream: 6.14:1. */
+      .notfound-links a {
+        color: var(--green-text);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .notfound-links a:hover { color: var(--green-dark); }
+`;
+
+function renderNotFoundPage({ headerRaw, footer }) {
+  // No canonical or Open Graph tags: this page has no URL of its own.
+  const head = `    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+    <meta name="theme-color" content="#5f7a5f" />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lora-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lora-latin-italic.woff2" crossorigin />
+    <title>Page introuvable | Ferme Oréflore</title>`;
+
+  const main = `      <section class="section section-cream notfound">
+        <div class="container">
+          <div class="section-heading">
+            <h1>Page introuvable</h1>
+            <p>Cette page n'existe pas ou a été déplacée.</p>
+          </div>
+          <a href="/" class="btn btn-green">Retour à l'accueil</a>
+          <p class="notfound-links">Vous cherchiez peut-être le
+          <a href="/creperie-menu/">menu de la crêperie</a>, nos
+          <a href="/#visitez">heures d'ouverture</a> ou le
+          <a href="/journal/">journal</a>?</p>
+        </div>
+      </section>`;
+
+  return renderPage({ head, header: renderHeader(headerRaw), main, footer, css: NOT_FOUND_CSS });
+}
+
 function updateSitemap(posts) {
   const existing = fs.readFileSync(SITEMAP_PATH, 'utf8');
   const today = toISODate(new Date());
@@ -646,9 +707,12 @@ async function build() {
   fs.mkdirSync(MENU_DIR, { recursive: true });
   fs.writeFileSync(path.join(MENU_DIR, 'index.html'), renderMenuPage(menu, { headerRaw, footer }));
 
+  fs.writeFileSync(NOT_FOUND_PATH, renderNotFoundPage({ headerRaw, footer }));
+
   console.log(`Built ${posts.length} journal post(s):`);
   for (const post of posts) console.log(`  - ${post.title}  (${post.dateISO})`);
   console.log(`Built the menu: ${menu.items.length} item(s)`);
+  console.log('Built the 404 page');
 }
 
 await build();

@@ -6,6 +6,8 @@ Site statique d'une bleuetière et crêperie de Ripon (Québec). Contenu et inte
 
 - Cloudflare Workers Static Assets : `wrangler.toml` sert `public/` (`[assets] directory = "public"`), sans script Worker ni framework.
 - `public/index.html` est la page d'accueil, CSS et JS en ligne. C'est la source de vérité du style, de l'en-tête et du pied de page.
+- Page 404 : `not_found_handling = "404-page"` dans `wrangler.toml` sert `public/404.html` (statut 404) pour toute adresse inconnue. `npm run build:blog` la génère avec l'en-tête et le pied de page de l'accueil ; elle est ignorée par git. Tous ses liens doivent rester absolus, car elle peut être servie à n'importe quelle profondeur.
+- `public/_headers` ajoute à toutes les réponses des en-têtes de sécurité (`nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`). Pas de Content-Security-Policy : scripts en ligne, Turnstile et Apps Script. HSTS se règle dans Cloudflare, pas ici.
 - Chaque push sur `main` déclenche `.github/workflows/deploy.yml` (`npm ci`, `npm run build:blog`, `cloudflare/wrangler-action@v3`). Pousser, c'est mettre en production.
 - `wranglerVersion: "4"` doit rester épinglé dans `deploy.yml`. wrangler lit `public/_redirects` et `public/_headers` au moment du déploiement. Une version trop ancienne déploie le site sans erreur, mais ignore ces deux fichiers : redirections et règles de cache disparaissent sans bruit.
 - Infolettre : Google Apps Script (`apps-script/Code.gs`), qui écrit dans Google Sheets et Brevo, derrière Cloudflare Turnstile.
@@ -92,7 +94,7 @@ Aucun secret dans le dépôt. Jetons Cloudflare : secrets GitHub Actions. Clés 
 ## Règles de session
 
 - Ne commiter et ne pousser que sur demande explicite.
-- Lancer `npm run build:blog` dès que `posts/`, `menu.md`, la feuille de style, l'en-tête ou le pied de page de `index.html` changent.
+- Lancer `npm run build:blog` dès que `posts/`, `menu.md`, `scripts/build-blog.js`, la feuille de style, l'en-tête ou le pied de page de `index.html` changent.
 - Calculer le contraste à la main.
 - Pour arrêter `wrangler dev`, vérifier l'arbre de processus complet : TaskStop ne tue que l'enveloppe, et un port libre ne prouve rien (deux `node` et un `workerd.exe` peuvent survivre). `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*wrangler*' }`, puis remonter `ParentProcessId`. Ne jamais tuer un processus non identifié.
 - Proposer de noter en mémoire toute décision ou tout piège nouveau.
