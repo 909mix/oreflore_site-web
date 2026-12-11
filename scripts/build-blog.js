@@ -1,5 +1,6 @@
 // Builds the /journal blog from Markdown files in posts/ into static HTML
-// pages under public/journal/. Run with `npm run build:blog`.
+// pages under public/journal/, and the crêperie menu from menu.md into
+// public/creperie-menu/. Run with `npm run build:blog`.
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -13,6 +14,8 @@ const POST_IMAGES_DIR = path.join(POSTS_DIR, 'images');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const JOURNAL_DIR = path.join(PUBLIC_DIR, 'journal');
 const JOURNAL_IMAGES_DIR = path.join(PUBLIC_DIR, 'assets', 'journal');
+const MENU_PATH = path.join(ROOT, 'menu.md');
+const MENU_DIR = path.join(PUBLIC_DIR, 'creperie-menu');
 const INDEX_HTML_PATH = path.join(PUBLIC_DIR, 'index.html');
 const SITEMAP_PATH = path.join(PUBLIC_DIR, 'sitemap.xml');
 const SITE_URL = 'https://oreflore.ca';
@@ -311,12 +314,12 @@ function renderHead({ title, description, canonical, ogImage, ogType, jsonLd }) 
     ${jsonLd ? `<script type="application/ld+json">\n      ${JSON.stringify(jsonLd, null, 2)}\n    </script>` : ''}`;
 }
 
-function renderPage({ head, header, main, footer }) {
+function renderPage({ head, header, main, footer, css = BLOG_CSS }) {
   return `<!doctype html>
 <html lang="fr-CA">
   <head>
 ${head}
-    <style>${BASE_CSS}${BLOG_CSS}</style>
+    <style>${BASE_CSS}${css}</style>
   </head>
   <body>
     <a href="#main-content" class="skip-link">Aller au contenu</a>
@@ -418,6 +421,139 @@ ${post.html}
   return renderPage({ head, header: renderHeader(headerRaw, { activeJournal: true }), main, footer });
 }
 
+// ---------- crêperie menu (/creperie-menu/) ----------
+
+const MENU_CSS = `
+      /* === MENU DE LA CRÊPERIE === */
+      .menu-heading { margin-bottom: 2.5rem; }
+      .menu-heading h1 { margin-bottom: 0.75rem; }
+      /* --green-text on --beige: 5.27:1. */
+      .menu-heading a {
+        color: var(--green-text);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .menu-heading a:hover { color: var(--green-dark); }
+      .menu-card {
+        max-width: 38rem;
+        margin: 0 auto;
+        padding: 3rem 3rem 2.5rem;
+      }
+      .menu-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.75rem;
+      }
+      .menu-item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        column-gap: 1.5rem;
+        align-items: center;
+      }
+      /* Item names are h2 so the outline runs h1 -> h2; they take Lora, not
+         the Satisfy of section titles. */
+      .menu-item h2 {
+        grid-column: 1;
+        grid-row: 1;
+        font-family: 'Lora', serif;
+        font-size: 1.25rem;
+        line-height: 1.75rem;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .menu-description {
+        grid-column: 1;
+        grid-row: 2;
+        padding-left: 1.25rem;
+        font-style: italic;
+        color: var(--text-mid);
+        line-height: 1.5;
+      }
+      .menu-price {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        font-size: 1.125rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .menu-notes {
+        margin-top: 2.5rem;
+        text-align: center;
+        font-style: italic;
+        font-size: 0.9rem;
+        line-height: 1.6;
+        color: var(--text-mid);
+      }
+      .menu-illustration { width: 5rem; margin: 2rem auto 0; }
+      @media (max-width: 767px) {
+        .menu-card { padding: 2rem 1.5rem; }
+        .menu-description { padding-left: 0.75rem; }
+      }
+`;
+
+function formatPrice(price) {
+  return new Intl.NumberFormat('fr-CA', {
+    style: 'currency',
+    currency: 'CAD',
+    minimumFractionDigits: Number.isInteger(price) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(price);
+}
+
+function loadMenu() {
+  const { data, content } = matter(fs.readFileSync(MENU_PATH, 'utf8'));
+  if (!Array.isArray(data.items) || data.items.length === 0) {
+    throw new Error('menu.md: frontmatter must include a non-empty "items" list');
+  }
+  const items = data.items.map((item, i) => {
+    if (!item || !item.name || !item.description || typeof item.price !== 'number') {
+      throw new Error(`menu.md: item ${i + 1} needs "name", "description" and a numeric "price"`);
+    }
+    return {
+      name: String(item.name),
+      description: String(item.description),
+      price: formatPrice(item.price),
+    };
+  });
+  return { items, notesHtml: marked.parse(content).trim() };
+}
+
+function renderMenuPage(menu, { headerRaw, footer }) {
+  const canonical = `${SITE_URL}/creperie-menu/`;
+  const head = renderHead({
+    title: 'Menu de la crêperie | Ferme Oréflore',
+    description: 'Le menu de la crêperie de la Ferme Oréflore, à Ripon : crêpes de sarrasin et de blé, ingrédients et prix.',
+    canonical,
+    ogImage: `${SITE_URL}/assets/hero.webp`,
+    ogType: 'website',
+  });
+
+  const items = menu.items.map(item => `              <li class="menu-item">
+                <h2>${escapeHtml(item.name)}</h2>
+                <p class="menu-description">${escapeHtml(item.description)}</p>
+                <p class="menu-price">${item.price}</p>
+              </li>`).join('\n');
+
+  const main = `      <section class="section section-beige">
+        <div class="container">
+          <div class="section-heading menu-heading">
+            <h1>Menu de la crêperie</h1>
+            <p><a href="/#visitez">Heures d'ouverture et directions</a></p>
+          </div>
+          <div class="card menu-card">
+            <ul class="menu-list">
+${items}
+            </ul>
+${menu.notesHtml ? `            <div class="menu-notes">
+              ${menu.notesHtml.replace(/\n/g, '\n              ')}
+            </div>\n` : ''}            <img class="menu-illustration" src="/assets/crepe-bleuets.webp" alt="" width="231" height="349" loading="lazy" decoding="async" />
+          </div>
+        </div>
+      </section>`;
+
+  return renderPage({ head, header: renderHeader(headerRaw), main, footer, css: MENU_CSS });
+}
+
 function updateSitemap(posts) {
   const existing = fs.readFileSync(SITEMAP_PATH, 'utf8');
   const today = toISODate(new Date());
@@ -506,8 +642,13 @@ async function build() {
 
   updateSitemap(posts);
 
+  const menu = loadMenu();
+  fs.mkdirSync(MENU_DIR, { recursive: true });
+  fs.writeFileSync(path.join(MENU_DIR, 'index.html'), renderMenuPage(menu, { headerRaw, footer }));
+
   console.log(`Built ${posts.length} journal post(s):`);
   for (const post of posts) console.log(`  - ${post.title}  (${post.dateISO})`);
+  console.log(`Built the menu: ${menu.items.length} item(s)`);
 }
 
 await build();

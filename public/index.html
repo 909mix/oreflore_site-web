@@ -858,6 +858,24 @@
       footer .social-links a { color: rgba(255,255,255,0.65); }
       footer .social-links a:hover { color: #fff; }
     </style>
+    <!-- Boutons de la Crêperie dans « Visitez nos lieux » : feuille à part,
+         propre à l'accueil, que build-blog.js ne recopie pas dans le journal
+         ni dans le menu. Côte à côte ; l'un sous l'autre seulement sous
+         360 px environ, quand la carte devient trop étroite. -->
+    <style id="visitez-css">
+      .visitez-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      /* Téléphones : marges intérieures réduites pour que « Itinéraire » et
+         « Voir le menu » tiennent côte à côte dès 360 px (248 px de contenu
+         dans la carte, 245 px pour les deux boutons). « Voir l'emplacement »
+         suit pour rester pareil. La hauteur de 44 px ne change pas. */
+      @media (max-width: 479px) {
+        #visitez .btn { padding-left: 0.75rem; padding-right: 0.75rem; }
+      }
+    </style>
     <!-- Avis temporaire : feuille à part, car build-blog.js recopie la
          première feuille de style dans les pages du journal et l'avis ne
          concerne que l'accueil. L'attribut id la met aussi hors de portée de
@@ -1281,12 +1299,15 @@
               <ul class="hours-list">
                 <li>Samedis, 8h - 13h</li>
               </ul>
-              <a
-                href="https://www.google.com/maps/place/Cr%C3%AAperie+Or%C3%A9flore/@45.8277695,-75.0973307,762m/data=!3m2!1e3!4b1!4m6!3m5!1s0x4cce4d4eef165947:0xca07451cbd71b1fc!8m2!3d45.8277658!4d-75.0947558!16s%2Fg%2F11zkr9qp72?entry=ttu&amp;g_ep=EgoyMDI2MDEyNS4wIKXMDSoASAFQAw%3D%3D"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-white"
-              >Obtenir les directions</a>
+              <div class="visitez-actions">
+                <a
+                  href="https://www.google.com/maps/place/Cr%C3%AAperie+Or%C3%A9flore/@45.8277695,-75.0973307,762m/data=!3m2!1e3!4b1!4m6!3m5!1s0x4cce4d4eef165947:0xca07451cbd71b1fc!8m2!3d45.8277658!4d-75.0947558!16s%2Fg%2F11zkr9qp72?entry=ttu&amp;g_ep=EgoyMDI2MDEyNS4wIKXMDSoASAFQAw%3D%3D"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-white"
+                >Itinéraire</a>
+                <a href="/creperie-menu/" class="btn btn-white">Voir le menu</a>
+              </div>
 
               <div class="hours-note">
                 <p>Nos heures peuvent varier. Veuillez

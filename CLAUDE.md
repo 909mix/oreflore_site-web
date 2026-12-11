@@ -26,6 +26,15 @@ Site statique d'une bleuetière et crêperie de Ripon (Québec). Contenu et inte
   - Le CSS propre à l'accueil va dans un bloc `<style id="…">` distinct, hors de portée de l'expression.
   - Pour vérifier un changement de l'accueil : copier `public/journal/` avant, reconstruire après, `diff -r`. Seuls les changements voulus doivent apparaître.
 
+## Menu de la crêperie
+
+- Contenu dans `menu.md` : frontmatter `items` (`name`, `description`, `price` numérique, affiché « 11 $ » ou « 12,50 $ ») ; le corps Markdown donne les notes du bas.
+- Le même `npm run build:blog` en tire `/creperie-menu/` (`public/creperie-menu/`, ignoré par git, reconstruit en CI), avec la feuille de style, l'en-tête et le pied de page de l'accueil, comme le journal.
+- Page en texte HTML, pas en image ni en PDF : une image de texte échoue au critère WCAG 1.4.5 (AA), se lit mal sur téléphone et n'est pas indexée.
+- Illustration décorative : `public/assets/crepe-bleuets.webp` (fond transparent, découpée du menu imprimé).
+- Le bouton « Voir le menu » est dans la carte Crêperie de « Visitez nos lieux ». L'entrée `/creperie-menu/` de `sitemap.xml` est écrite à la main : mettre son `lastmod` à jour quand le menu change.
+- Pas d'heures d'ouverture sur la page du menu : elle renvoie à `/#visitez`, pour ne pas ajouter un quatrième endroit à tenir à jour.
+
 ## Images
 
 - WebP dans `public/assets/`, avec `width` et `height` explicites. Sous la ligne de flottaison : `loading="lazy" decoding="async"`. Image LCP : `loading="eager" fetchpriority="high"`.
@@ -83,7 +92,7 @@ Aucun secret dans le dépôt. Jetons Cloudflare : secrets GitHub Actions. Clés 
 ## Règles de session
 
 - Ne commiter et ne pousser que sur demande explicite.
-- Lancer `npm run build:blog` dès que `posts/`, la feuille de style, l'en-tête ou le pied de page de `index.html` changent.
+- Lancer `npm run build:blog` dès que `posts/`, `menu.md`, la feuille de style, l'en-tête ou le pied de page de `index.html` changent.
 - Calculer le contraste à la main.
 - Pour arrêter `wrangler dev`, vérifier l'arbre de processus complet : TaskStop ne tue que l'enveloppe, et un port libre ne prouve rien (deux `node` et un `workerd.exe` peuvent survivre). `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*wrangler*' }`, puis remonter `ParentProcessId`. Ne jamais tuer un processus non identifié.
 - Proposer de noter en mémoire toute décision ou tout piège nouveau.
