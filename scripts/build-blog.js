@@ -128,6 +128,26 @@ function extractTemplateParts() {
   };
 }
 
+// The temporary closure notice is optional: it comes and goes on the homepage,
+// and every generated page shows it for as long as it is there. Its dismissal
+// is stored per origin, so closing it on one page closes it on all of them.
+// A partial match means the markup changed under these patterns: fail rather
+// than silently publish pages without the notice.
+function extractNotice() {
+  const source = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+
+  const styleMatch = source.match(/<style id="avis-css">[\s\S]*?<\/style>/);
+  const markupMatch = source.match(/<aside id="avis"[\s\S]*?<\/aside>\s*<script>[\s\S]*?<\/script>/);
+
+  if (styleMatch && markupMatch) {
+    return { style: `\n    ${styleMatch[0]}`, markup: `\n    ${markupMatch[0]}` };
+  }
+  if (/id="avis(-css)?"/.test(source)) {
+    throw new Error('Closure notice in public/index.html is incomplete: expected the "avis-css" stylesheet, then the #avis element directly followed by its script');
+  }
+  return { style: '', markup: '' };
+}
+
 // Rewrites the homepage header for use on a subpage: in-page anchors need
 // to point back at the homepage, and the Journal link gets marked active.
 function renderHeader(headerRaw, { activeJournal = false } = {}) {
@@ -319,10 +339,10 @@ function renderPage({ head, header, main, footer, css = BLOG_CSS }) {
 <html lang="fr-CA">
   <head>
 ${head}
-    <style>${BASE_CSS}${css}</style>
+    <style>${BASE_CSS}${css}</style>${NOTICE.style}
   </head>
   <body>
-    <a href="#main-content" class="skip-link">Aller au contenu</a>
+    <a href="#main-content" class="skip-link">Aller au contenu</a>${NOTICE.markup}
 ${header}
     <main id="main-content">
 ${main}
@@ -651,10 +671,13 @@ function cleanStaleJournalDirs(currentSlugs) {
 // The homepage's own <style>/<head> is unaffected — BASE_CSS is only used
 // to compose the blog pages, kept as a module-level var set below.
 let BASE_CSS = '';
+// Closure notice shared by every generated page, set the same way.
+let NOTICE = { style: '', markup: '' };
 
 async function build() {
   const { css, headerRaw, footer } = extractTemplateParts();
   BASE_CSS = css;
+  NOTICE = extractNotice();
 
   fs.mkdirSync(JOURNAL_DIR, { recursive: true });
   fs.mkdirSync(JOURNAL_IMAGES_DIR, { recursive: true });
@@ -713,6 +736,7 @@ async function build() {
   for (const post of posts) console.log(`  - ${post.title}  (${post.dateISO})`);
   console.log(`Built the menu: ${menu.items.length} item(s)`);
   console.log('Built the 404 page');
+  console.log(NOTICE.markup ? 'Closure notice: copied to every page' : 'Closure notice: none');
 }
 
 await build();

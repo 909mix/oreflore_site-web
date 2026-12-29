@@ -884,10 +884,9 @@
         #visitez .btn { padding-left: 0.75rem; padding-right: 0.75rem; }
       }
     </style>
-    <!-- Avis temporaire : feuille à part, car build-blog.js recopie la
-         première feuille de style dans les pages du journal et l'avis ne
-         concerne que l'accueil. L'attribut id la met aussi hors de portée de
-         son expression régulière. -->
+    <!-- Avis temporaire : feuille à part, pour se retirer d'un bloc avec
+         l'avis. build-blog.js la repère par son attribut id et la recopie dans
+         toutes les pages générées (journal, menu, 404). -->
     <style id="avis-css">
       .avis {
         position: fixed;
@@ -957,14 +956,16 @@
     <!-- AVIS TEMPORAIRE — se masque seul après le 9 janvier 2027 (heure de
          Toronto). Placé tôt dans le document pour que le bouton de fermeture
          vienne juste après le lien d'évitement au clavier, et hors de
-         l'en-tête et du pied de page, que build-blog.js recopie dans le
-         journal. Une fois la date passée, retirer ce bloc, la feuille
+         l'en-tête et du pied de page. build-blog.js recopie l'avis et son
+         script, qui doit le suivre immédiatement, dans toutes les pages
+         générées (journal, menu, 404) : relancer le build après toute
+         modification. Une fois la date passée, retirer ce bloc, la feuille
          « avis-css » de l'en-tête du document et, dans le JSON-LD, les deux
          entrées de fermeture de la Crêperie (26 décembre 2026 et 2 janvier
-         2027) de openingHoursSpecification.
+         2027) de openingHoursSpecification, puis relancer le build.
          Ne jamais écrire de balise littérale (header, footer, style) dans ce
          commentaire : les expressions régulières de build-blog.js s'y
-         accrocheraient et embarqueraient l'avis dans le journal. -->
+         accrocheraient et casseraient les pages générées. -->
     <aside id="avis" class="avis" aria-label="Avis de fermeture temporaire" hidden>
       <p class="avis-texte" role="status" aria-live="polite">La crêperie sera fermée les samedis 26&nbsp;décembre et 2&nbsp;janvier. De retour le 9&nbsp;janvier, de 8&nbsp;h à 13&nbsp;h!</p>
       <button type="button" class="avis-fermer" aria-label="Fermer l'avis">

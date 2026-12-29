@@ -85,7 +85,7 @@ Tout changement d'horaire (saison, fermeture ponctuelle) touche trois endroits, 
 
 - La bascule de saison de l'autocueillette est décrite dans le commentaire au-dessus de `.activites-grid`. La crêperie n'en dépend pas.
 - Fermeture ponctuelle : entrée `openingHoursSpecification` avec `opens`/`closes` à `00:00` et `validFrom` = `validThrough`, le format documenté par Google (pas `specialOpeningHoursSpecification`).
-- Avis temporaire sur l'accueil : hors de l'en-tête et du pied de page, CSS dans son propre `<style id>`. Le retirer, avec ses entrées JSON-LD, une fois la date passée.
+- Avis temporaire : écrit une seule fois dans `index.html`, hors de l'en-tête et du pied de page (`<style id="avis-css">`, puis `<aside id="avis">` suivi immédiatement de son `<script>`). `npm run build:blog` le recopie dans toutes les pages générées (journal, menu, 404) et échoue si le bloc est incomplet. Fermé sur une page, il l'est partout (`localStorage`). Le retirer, avec ses entrées JSON-LD, une fois la date passée, puis relancer le build.
 
 ## Secrets
 
@@ -94,7 +94,7 @@ Aucun secret dans le dépôt. Jetons Cloudflare : secrets GitHub Actions. Clés 
 ## Règles de session
 
 - Ne commiter et ne pousser que sur demande explicite.
-- Lancer `npm run build:blog` dès que `posts/`, `menu.md`, `scripts/build-blog.js`, la feuille de style, l'en-tête ou le pied de page de `index.html` changent.
+- Lancer `npm run build:blog` dès que `posts/`, `menu.md`, `scripts/build-blog.js`, la feuille de style, l'en-tête ou le pied de page de `index.html`, ou l'avis temporaire, changent.
 - Calculer le contraste à la main.
 - Pour arrêter `wrangler dev`, vérifier l'arbre de processus complet : TaskStop ne tue que l'enveloppe, et un port libre ne prouve rien (deux `node` et un `workerd.exe` peuvent survivre). `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*wrangler*' }`, puis remonter `ParentProcessId`. Ne jamais tuer un processus non identifié.
 - Proposer de noter en mémoire toute décision ou tout piège nouveau.
